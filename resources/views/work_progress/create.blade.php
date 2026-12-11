@@ -1,0 +1,18 @@
+<x-app-layout>
+    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800">تسجيل تطور جديد</h2></x-slot>
+    <div class="py-8">
+        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+            <form action="{{ route('work-progress.store') }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-lg shadow p-6 space-y-4">
+                @csrf
+                @if($errors->any())
+                    <div class="bg-red-50 border border-red-200 text-red-800 rounded p-3 text-sm"><ul class="list-disc pr-5">@foreach($errors->all() as $e) <li>{{ $e }}</li> @endforeach</ul></div>
+                @endif
+                @include('work_progress._form')
+                <div class="flex gap-3 pt-4 border-t">
+                    <button class="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">حفظ</button>
+                    <a href="{{ route('work-progress.index') }}" class="px-6 py-2 bg-gray-200 rounded-md">إلغاء</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</x-app-layout>
