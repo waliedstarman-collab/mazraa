@@ -51,6 +51,7 @@
         <label class="block text-sm text-gray-700 mb-1">ملاحظات (اختياري)</label>
         <textarea name="notes" rows="2" class="w-full border-gray-300 rounded">{{ old('notes', $rev?->notes) }}</textarea>
     </div>
+    @if(!$rev)
         <div class="md:col-span-2 bg-gray-50 border border-gray-200 p-3 rounded">
         <h4 class="font-bold text-sm text-gray-800 mb-2">ربط تلقائي بالمخزن (إذا كان بيع محصول)</h4>
         <p class="text-xs text-gray-500 mb-2">إذا كنت تبيع محصولاً من المخزن، حدد الصنف والكمية ليتم خصمها من المخزن تلقائياً.</p>
@@ -70,6 +71,7 @@
             </div>
         </div>
     </div>
+    @endif
     <div class="md:col-span-2">
         <label class="block text-sm text-gray-700 mb-1">مرفقات (اختياري)</label>
         <input type="file" name="attachments[]" multiple accept="image/*,application/pdf" class="w-full border-gray-300 rounded text-sm">
