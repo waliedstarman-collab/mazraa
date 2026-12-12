@@ -10,6 +10,7 @@ use App\Models\Sector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use App\Models\InventoryItem;
 use App\Models\InventoryMovement;
 
@@ -44,37 +45,42 @@ class ExpenseController extends Controller
     public function store(Request $request)
     {
         $data = $this->validateExpense($request);
-        $data['client_id'] = (string) Str::ulid();
-        $expense = Expense::create($data);
-        $this->saveAttachments($request, $expense);
+        $inventoryItemId = $data['inventory_item_id'] ?? null;
+        $inventoryQuantity = isset($data['inventory_quantity']) ? (float) $data['inventory_quantity'] : null;
+        unset($data['inventory_item_id'], $data['inventory_quantity']);
 
-        // ربط تلقائي بالمخزن
-        if ($request->filled('inventory_item_id') && $request->filled('inventory_quantity')) {
-            $item = InventoryItem::find($request->inventory_item_id);
-            if ($item) {
+        DB::transaction(function () use ($request, $data, $inventoryItemId, $inventoryQuantity) {
+            $data['client_id'] = (string) Str::ulid();
+            $expense = Expense::create($data);
+            $this->saveAttachments($request, $expense);
+
+            if ($inventoryItemId && $inventoryQuantity !== null) {
+                $item = InventoryItem::whereKey($inventoryItemId)->lockForUpdate()->firstOrFail();
+                $unitPrice = (float) $data['amount'] / $inventoryQuantity;
+
                 InventoryMovement::create([
                     'inventory_item_id' => $item->id,
+                    'season_id' => $data['season_id'] ?? null,
+                    'sector_id' => $data['sector_id'] ?? null,
                     'expense_id' => $expense->id,
                     'direction' => 'in',
                     'movement_date' => $data['expense_date'],
-                    'quantity' => $request->inventory_quantity,
-                    'unit_price' => $data['amount'] / $request->inventory_quantity,
+                    'quantity' => $inventoryQuantity,
+                    'unit_price' => $unitPrice,
                     'total_price' => $data['amount'],
                     'reason' => 'شراء مرتبط بالمصروف: ' . $data['description'],
                     'client_id' => (string) Str::ulid(),
                 ]);
-                
-                $newTotalQuantity = $item->current_quantity + $request->inventory_quantity;
-                if ($newTotalQuantity > 0) {
-                    $currentValue = $item->current_quantity * $item->avg_unit_price;
-                    $item->avg_unit_price = ($currentValue + $data['amount']) / $newTotalQuantity;
-                }
+
+                $newTotalQuantity = (float) $item->current_quantity + $inventoryQuantity;
+                $currentValue = (float) $item->current_quantity * (float) $item->avg_unit_price;
+                $item->avg_unit_price = ($currentValue + (float) $data['amount']) / $newTotalQuantity;
                 $item->current_quantity = $newTotalQuantity;
                 $item->save();
             }
-        }
+        });
 
-        return redirect()->route('expenses.index')->with('success', 'تم إضافة المصروف بنجاح' . ($request->filled('inventory_item_id') ? ' وتحديث المخزن' : ''));
+        return redirect()->route('expenses.index')->with('success', 'تم إضافة المصروف بنجاح' . ($inventoryItemId ? ' وتحديث المخزن' : ''));
     }
 
     public function edit(Expense $expense)
@@ -175,6 +181,8 @@ class ExpenseController extends Controller
             'payment_method' => 'required|in:cash,bank,credit',
             'invoice_number' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
+            'inventory_item_id' => 'nullable|required_with:inventory_quantity|exists:inventory_items,id',
+            'inventory_quantity' => 'nullable|required_with:inventory_item_id|numeric|min:0.001',
             'attachments' => 'nullable|array',
             'attachments.*' => 'file|max:5120|mimes:jpg,jpeg,png,pdf,webp',
         ]);
