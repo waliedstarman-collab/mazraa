@@ -13,7 +13,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // ===== الإعدادات =====
+        // Seed defaults only when missing. Deployments must never overwrite
+        // settings, season dates, category states, or user passwords.
         $settings = [
             ['key' => 'farm_name', 'value' => 'مزرعتي', 'group' => 'general'],
             ['key' => 'currency', 'value' => 'MRU', 'group' => 'general'],
@@ -21,12 +22,16 @@ class DatabaseSeeder extends Seeder
             ['key' => 'area_unit', 'value' => 'هكتار', 'group' => 'general'],
             ['key' => 'country', 'value' => 'موريتانيا', 'group' => 'general'],
         ];
-        foreach ($settings as $s) {
-            Setting::updateOrCreate(['key' => $s['key']], $s);
+
+        foreach ($settings as $setting) {
+            Setting::firstOrCreate(
+                ['key' => $setting['key']],
+                ['value' => $setting['value'], 'group' => $setting['group']]
+            );
         }
 
-        // ===== الأدمن =====
-        User::updateOrCreate(
+        // Keep the existing account password intact on every subsequent seed.
+        User::firstOrCreate(
             ['email' => 'admin@mazraa.local'],
             [
                 'name' => 'المشرف',
@@ -36,9 +41,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // ===== 3 ملاك =====
         for ($i = 1; $i <= 3; $i++) {
-            User::updateOrCreate(
+            User::firstOrCreate(
                 ['email' => "owner{$i}@mazraa.local"],
                 [
                     'name' => "المالك {$i}",
@@ -49,8 +53,7 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // ===== موسم أول =====
-        Season::updateOrCreate(
+        Season::firstOrCreate(
             ['name' => 'موسم 2025-2026'],
             [
                 'start_date' => '2025-10-01',
@@ -59,30 +62,30 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // ===== فئات التأسيس والاستصلاح =====
         $capitalCategories = [
             'تسوية الأرض', 'شبكة الري', 'الآبار', 'المباني',
             'الكهرباء', 'الأسوار', 'المقاولون', 'معدات التأسيس', 'أخرى - تأسيس',
         ];
+
         foreach ($capitalCategories as $i => $name) {
-            ExpenseCategory::updateOrCreate(
+            ExpenseCategory::firstOrCreate(
                 ['name' => $name],
                 ['type' => 'capital', 'sort_order' => $i, 'is_active' => true]
             );
         }
 
-        // ===== فئات الموسم الزراعي =====
         $seasonCategories = [
             'بذور', 'أسمدة', 'مبيدات', 'علف', 'أجور عمال',
             'وقود', 'صيانة', 'نقل', 'مياه', 'أخرى - موسم',
         ];
+
         foreach ($seasonCategories as $i => $name) {
-            ExpenseCategory::updateOrCreate(
+            ExpenseCategory::firstOrCreate(
                 ['name' => $name],
                 ['type' => 'season', 'sort_order' => $i, 'is_active' => true]
             );
         }
 
-        $this->command->info('✅ تم إنشاء: أدمن + 3 ملاك + موسم + 19 فئة مصروفات');
+        $this->command?->info('تم التحقق من الإعدادات الافتراضية دون استبدال البيانات الحالية.');
     }
 }
