@@ -30,27 +30,46 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // Keep the existing account password intact on every subsequent seed.
-        User::firstOrCreate(
-            ['email' => 'admin@mazraa.local'],
-            [
-                'name' => 'المشرف',
-                'password' => Hash::make('admin1234'),
-                'role' => 'admin',
-                'is_active' => true,
-            ]
-        );
+        // Never create predictable demo accounts in production.
+        // Configure MAZRAA_ADMIN_EMAIL and MAZRAA_ADMIN_PASSWORD in the host
+        // when a production administrator must be provisioned.
+        if (app()->environment('production')) {
+            $adminEmail = env('MAZRAA_ADMIN_EMAIL');
+            $adminPassword = env('MAZRAA_ADMIN_PASSWORD');
 
-        for ($i = 1; $i <= 3; $i++) {
+            if (filled($adminEmail) && filled($adminPassword)) {
+                User::firstOrCreate(
+                    ['email' => $adminEmail],
+                    [
+                        'name' => env('MAZRAA_ADMIN_NAME', 'المشرف'),
+                        'password' => Hash::make($adminPassword),
+                        'role' => 'admin',
+                        'is_active' => true,
+                    ]
+                );
+            }
+        } else {
             User::firstOrCreate(
-                ['email' => "owner{$i}@mazraa.local"],
+                ['email' => 'admin@mazraa.local'],
                 [
-                    'name' => "المالك {$i}",
-                    'password' => Hash::make('owner1234'),
-                    'role' => 'viewer',
+                    'name' => 'المشرف',
+                    'password' => Hash::make('admin1234'),
+                    'role' => 'admin',
                     'is_active' => true,
                 ]
             );
+
+            for ($i = 1; $i <= 3; $i++) {
+                User::firstOrCreate(
+                    ['email' => "owner{$i}@mazraa.local"],
+                    [
+                        'name' => "المالك {$i}",
+                        'password' => Hash::make('owner1234'),
+                        'role' => 'viewer',
+                        'is_active' => true,
+                    ]
+                );
+            }
         }
 
         Season::firstOrCreate(
