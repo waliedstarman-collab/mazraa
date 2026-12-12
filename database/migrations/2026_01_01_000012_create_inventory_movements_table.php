@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
@@ -33,7 +33,7 @@ return new class extends Migration {
             $missingColumns = array_diff($requiredColumns, $existingColumns);
 
             if ($missingColumns !== []) {
-                throw new \\RuntimeException(
+                throw new \RuntimeException(
                     'The existing inventory_movements table is missing required columns: '
                     . implode(', ', $missingColumns)
                     . '. The migration was stopped to protect existing data.'
