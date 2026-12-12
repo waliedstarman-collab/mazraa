@@ -14,47 +14,61 @@ class BudgetController extends Controller
     public function index(Request $request)
     {
         $seasons = Season::latest()->get();
-        $activeSeasonId = $request->filled('season_id') ? $request->season_id : ($seasons->firstWhere('status', 'active')?->id ?? $seasons->first()?->id);
+        $activeSeason = $seasons->firstWhere('status', 'active') ?? $seasons->first();
+        $season = $request->filled('season_id')
+            ? $seasons->firstWhere('id', $request->input('season_id'))
+            : $activeSeason;
 
-        if (!$activeSeasonId) {
+        if (!$season) {
             return redirect()->route('dashboard')->with('error', 'يجب إنشاء موسم أولاً قبل وضع الموازنة.');
         }
 
-        $season = Season::find($activeSeasonId);
+        $isAdmin = $request->user()?->isAdmin() ?? false;
 
-        // جلب أو إنشاء موازنة لهذا الموسم
-        $budget = Budget::firstOrCreate(
-            ['season_id' => $activeSeasonId, 'type' => 'season'],
-            ['name' => 'موازنة ' . $season->name, 'total_planned' => 0, 'total_actual' => 0]
-        );
+        // Viewers may inspect budgets, but a GET request must never create or
+        // modify financial records.
+        $budgetQuery = Budget::where('season_id', $season->id)->where('type', 'season');
+        $budget = $isAdmin
+            ? Budget::firstOrCreate(
+                ['season_id' => $season->id, 'type' => 'season'],
+                ['name' => 'موازنة ' . $season->name, 'total_planned' => 0, 'total_actual' => 0]
+            )
+            : $budgetQuery->first();
 
-        // جلب بنود الموازنة
-        $items = $budget->items;
-        
-        // حساب الفعلي لكل بند بناءً على المصروفات
+        $items = $budget ? $budget->items : collect();
         $totalPlanned = 0;
         $totalActual = 0;
 
         foreach ($items as $item) {
-            $actual = Expense::where('season_id', $activeSeasonId)
+            $actual = Expense::where('season_id', $season->id)
                 ->where('expense_category_id', $item->expense_category_id)
-                ->where('type', 'season') // نركز على مصروفات الموسم هنا
+                ->where('type', 'season')
                 ->sum('amount');
-                
+
             $item->actual_amount = $actual;
-            $item->save(); // تحديث الفعلي في قاعدة البيانات
-            
-            $totalPlanned += $item->planned_amount;
-            $totalActual += $actual;
+            if ($isAdmin) {
+                $item->save();
+            }
+
+            $totalPlanned += (float) $item->planned_amount;
+            $totalActual += (float) $actual;
         }
 
-        $budget->total_planned = $totalPlanned;
-        $budget->total_actual = $totalActual;
-        $budget->save();
+        if ($budget) {
+            $budget->total_planned = $totalPlanned;
+            $budget->total_actual = $totalActual;
+
+            if ($isAdmin) {
+                $budget->save();
+            }
+        }
 
         $categories = ExpenseCategory::where('type', 'season')->active()->get();
 
-        return view('budgets.index', compact('seasons', 'season', 'budget', 'items', 'categories', 'totalPlanned', 'totalActual'));
+        return view('budgets.index', compact(
+            'seasons', 'season', 'budget', 'items', 'categories',
+            'totalPlanned', 'totalActual', 'isAdmin'
+        ));
     }
 
     public function storeItem(Request $request, Budget $budget)
