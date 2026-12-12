@@ -33,6 +33,7 @@
                 <div class="space-y-4">
                     <div class="bg-white rounded-lg shadow p-4">
                         <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">تسجيل سلفة جديدة</h3>
+                        @if(auth()->user()->isAdmin())
                         <form action="{{ route('workers.advances.store', $worker) }}" method="POST" class="flex gap-2 items-end">
                             @csrf
                             <div class="flex-1">
@@ -49,6 +50,7 @@
                             </div>
                             <button class="px-4 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700">إضافة</button>
                         </form>
+                        @endif
                     </div>
 
                     <div class="bg-white rounded-lg shadow overflow-hidden">
@@ -76,10 +78,12 @@
                                             @endif
                                         </td>
                                         <td class="px-3 py-2 text-left">
+                                            @if(auth()->user()->isAdmin())
                                             <form action="{{ route('workers.advances.destroy', $adv) }}" method="POST" onsubmit="return confirm('حذف السلفة؟')">
                                                 @csrf @method('DELETE')
                                                 <button class="text-red-400 hover:text-red-600 text-xs">حذف</button>
                                             </form>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -94,6 +98,7 @@
                 <div class="space-y-4">
                     <div class="bg-white rounded-lg shadow p-4">
                         <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">صرف راتب شهر</h3>
+                        @if(auth()->user()->isAdmin())
                         <form action="{{ route('workers.payments.store', $worker) }}" method="POST" class="grid grid-cols-2 gap-3">
                             @csrf
                             <div>
@@ -120,6 +125,7 @@
                                 <button class="w-full px-4 py-2 bg-emerald-600 text-white rounded text-sm hover:bg-emerald-700">تأكيد الصرف</button>
                             </div>
                         </form>
+                        @endif
                     </div>
 
                     <div class="bg-white rounded-lg shadow overflow-hidden">
