@@ -3,7 +3,9 @@
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800">الموازنة التقديرية (المخطط vs الفعلي)</h2>
             <div class="flex gap-2">
+                @if(auth()->user()->isAdmin())
                 <a href="{{ route('budgets.export', ['season_id' => $season->id]) }}" class="inline-flex items-center px-3 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-sm">📥 تصدير Excel</a>
+                @endif
                 <form method="GET" class="flex gap-2">
                     <select name="season_id" onchange="this.form.submit()" class="border-gray-300 rounded text-sm">
                         @foreach($seasons as $s)
