@@ -8,6 +8,8 @@ use App\Models\Season;
 use App\Models\Sector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventoryItemController extends Controller
 {
@@ -65,30 +67,48 @@ class InventoryItemController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $data['inventory_item_id'] = $inventory->id;
-        $data['client_id'] = (string) Str::ulid();
-        $data['unit_price'] = $data['unit_price'] ?? 0;
-        $data['total_price'] = $data['quantity'] * $data['unit_price'];
+        DB::transaction(function () use ($data, $inventory) {
+            $lockedItem = InventoryItem::whereKey($inventory->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // حفظ الحركة
-        InventoryMovement::create($data);
+            $quantity = (float) $data['quantity'];
+            $unitPrice = (float) ($data['unit_price'] ?? 0);
 
-        // تحديث رصيد المخزن
-        if ($data['direction'] === 'in') {
-            $newTotalQuantity = $inventory->current_quantity + $data['quantity'];
-            // حساب متوسط السعر الجديد
-            if ($data['unit_price'] > 0) {
-                $currentValue = $inventory->current_quantity * $inventory->avg_unit_price;
-                $newValue = $data['quantity'] * $data['unit_price'];
-                $newAvgPrice = ($currentValue + $newValue) / $newTotalQuantity;
-                $inventory->avg_unit_price = $newAvgPrice;
+            if ($data['direction'] === 'out' && $quantity > (float) $lockedItem->current_quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'الكمية المطلوبة أكبر من الرصيد المتاح في المخزن.',
+                ]);
             }
-            $inventory->current_quantity = $newTotalQuantity;
-        } else {
-            // حركة صرف
-            $inventory->current_quantity -= $data['quantity'];
-        }
-        $inventory->save();
+
+            InventoryMovement::create([
+                'inventory_item_id' => $lockedItem->id,
+                'season_id' => $data['season_id'] ?? null,
+                'sector_id' => $data['sector_id'] ?? null,
+                'direction' => $data['direction'],
+                'movement_date' => $data['movement_date'],
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'total_price' => $quantity * $unitPrice,
+                'reason' => $data['reason'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'client_id' => (string) Str::ulid(),
+            ]);
+
+            if ($data['direction'] === 'in') {
+                $newTotalQuantity = (float) $lockedItem->current_quantity + $quantity;
+                if ($unitPrice > 0) {
+                    $currentValue = (float) $lockedItem->current_quantity * (float) $lockedItem->avg_unit_price;
+                    $newValue = $quantity * $unitPrice;
+                    $lockedItem->avg_unit_price = ($currentValue + $newValue) / $newTotalQuantity;
+                }
+                $lockedItem->current_quantity = $newTotalQuantity;
+            } else {
+                $lockedItem->current_quantity = (float) $lockedItem->current_quantity - $quantity;
+            }
+
+            $lockedItem->save();
+        });
 
         return redirect()->route('inventory.show', $inventory)->with('success', 'تم تسجيل الحركة وتحديث الرصيد');
     }
