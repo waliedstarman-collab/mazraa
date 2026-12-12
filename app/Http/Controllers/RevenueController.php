@@ -11,6 +11,8 @@ use App\Models\InventoryMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RevenueController extends Controller
 {
@@ -37,32 +39,45 @@ class RevenueController extends Controller
     public function store(Request $request)
     {
         $data = $this->validateRevenue($request);
-        $data['client_id'] = (string) Str::ulid();
-        $revenue = Revenue::create($data);
-        $this->saveAttachments($request, $revenue);
+        $inventoryItemId = $data['inventory_item_id'] ?? null;
+        $inventoryQuantity = isset($data['inventory_quantity']) ? (float) $data['inventory_quantity'] : null;
+        unset($data['inventory_item_id'], $data['inventory_quantity']);
 
-        // ربط تلقائي بالمخزن (إذا كان بيع من المخزون)
-        if ($request->filled('inventory_item_id') && $request->filled('inventory_quantity')) {
-            $item = InventoryItem::find($request->inventory_item_id);
-            if ($item) {
+        DB::transaction(function () use ($request, $data, $inventoryItemId, $inventoryQuantity) {
+            $data['client_id'] = (string) Str::ulid();
+            $revenue = Revenue::create($data);
+            $this->saveAttachments($request, $revenue);
+
+            if ($inventoryItemId && $inventoryQuantity !== null) {
+                $item = InventoryItem::whereKey($inventoryItemId)->lockForUpdate()->firstOrFail();
+
+                if ($inventoryQuantity > (float) $item->current_quantity) {
+                    throw ValidationException::withMessages([
+                        'inventory_quantity' => 'الكمية المباعة أكبر من الرصيد المتاح في المخزن.',
+                    ]);
+                }
+
+                $unitPrice = (float) $data['amount'] / $inventoryQuantity;
+
                 InventoryMovement::create([
                     'inventory_item_id' => $item->id,
-                    'direction' => 'out', // منصرف
+                    'season_id' => $data['season_id'] ?? null,
+                    'sector_id' => $data['sector_id'] ?? null,
+                    'direction' => 'out',
                     'movement_date' => $data['revenue_date'],
-                    'quantity' => $request->inventory_quantity,
-                    'unit_price' => $data['amount'] / $request->inventory_quantity,
+                    'quantity' => $inventoryQuantity,
+                    'unit_price' => $unitPrice,
                     'total_price' => $data['amount'],
                     'reason' => 'بيع مرتبط بالإيراد: ' . $data['description'],
                     'client_id' => (string) Str::ulid(),
                 ]);
-                
-                // خصم الكمية من المخزن
-                $item->current_quantity -= $request->inventory_quantity;
+
+                $item->current_quantity = (float) $item->current_quantity - $inventoryQuantity;
                 $item->save();
             }
-        }
+        });
 
-        return redirect()->route('revenues.index')->with('success', 'تم إضافة الإيراد بنجاح');
+        return redirect()->route('revenues.index')->with('success', 'تم إضافة الإيراد بنجاح' . ($inventoryItemId ? ' وتحديث المخزن' : ''));
     }
 
     public function edit(Revenue $revenue)
@@ -148,6 +163,8 @@ class RevenueController extends Controller
             'customer_name' => 'nullable|string|max:255',
             'payment_method' => 'required|in:cash,bank,credit',
             'notes' => 'nullable|string',
+            'inventory_item_id' => 'nullable|required_with:inventory_quantity|exists:inventory_items,id',
+            'inventory_quantity' => 'nullable|required_with:inventory_item_id|numeric|min:0.001',
             'attachments' => 'nullable|array',
             'attachments.*' => 'file|max:5120|mimes:jpg,jpeg,png,pdf,webp',
         ]);
