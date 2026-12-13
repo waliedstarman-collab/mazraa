@@ -15,6 +15,21 @@ Route::get('/', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+        // ==================== إدارة الفئات والقطاعات ====================
+    Route::middleware('admin')->group(function () {
+        // الفئات
+        Route::get('/categories', [App\Http\Controllers\ExpenseCategoryController::class, 'index'])->name('categories.index');
+        Route::post('/categories', [App\Http\Controllers\ExpenseCategoryController::class, 'store'])->name('categories.store');
+        Route::put('/categories/{category}', [App\Http\Controllers\ExpenseCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/categories/{category}', [App\Http\Controllers\ExpenseCategoryController::class, 'destroy'])->name('categories.destroy');
+
+        // القطاعات
+        Route::get('/sectors', [App\Http\Controllers\SectorController::class, 'index'])->name('sectors.index');
+        Route::post('/sectors', [App\Http\Controllers\SectorController::class, 'store'])->name('sectors.store');
+        Route::put('/sectors/{sector}', [App\Http\Controllers\SectorController::class, 'update'])->name('sectors.update');
+        Route::delete('/sectors/{sector}', [App\Http\Controllers\SectorController::class, 'destroy'])->name('sectors.destroy');
+    });
+    
     // ==================== المصروفات ====================
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/export', [ExpenseController::class, 'export'])->name('expenses.export'); // مسار تصدير الإكسل
