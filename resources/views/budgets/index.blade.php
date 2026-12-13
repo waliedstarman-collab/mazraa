@@ -1,12 +1,29 @@
 <x-app-layout>
-       <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800">الموازنة التقديرية (المخطط vs الفعلي)</h2>
-            <div class="flex gap-2">
-                @if(auth()->user()->isAdmin())
-                <a href="{{ route('budgets.export', ['season_id' => $season->id]) }}" class="inline-flex items-center px-3 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-sm">📥 تصدير Excel</a>
-                @endif
+    <x-slot name="header">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <h2 class="font-semibold text-xl text-gray-800">
+                الموازنة التقديرية: {{ $type === 'capital' ? 'التأسيس والاستصلاح' : 'الموسم الزراعي' }}
+            </h2>
+            
+            <div class="flex gap-2 items-center">
+                <!-- زر تبديل النوع -->
+                <div class="bg-gray-200 rounded-lg p-1 flex">
+                    <a href="{{ route('budgets.index', ['season_id' => $season->id, 'type' => 'season']) }}" 
+                       class="px-3 py-1 text-sm rounded-md {{ $type === 'season' ? 'bg-white shadow font-bold text-indigo-700' : 'text-gray-600' }}">
+                        موسم زراعي
+                    </a>
+                    <a href="{{ route('budgets.index', ['season_id' => $season->id, 'type' => 'capital']) }}" 
+                       class="px-3 py-1 text-sm rounded-md {{ $type === 'capital' ? 'bg-white shadow font-bold text-indigo-700' : 'text-gray-600' }}">
+                        تأسيس واستصلاح
+                    </a>
+                </div>
+
+                <!-- تصدير الإكسل -->
+                <a href="{{ route('budgets.export', ['season_id' => $season->id, 'type' => $type]) }}" class="inline-flex items-center px-3 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-sm">📥 تصدير Excel</a>
+                
+                <!-- اختيار الموسم -->
                 <form method="GET" class="flex gap-2">
+                    <input type="hidden" name="type" value="{{ $type }}">
                     <select name="season_id" onchange="this.form.submit()" class="border-gray-300 rounded text-sm">
                         @foreach($seasons as $s)
                             <option value="{{ $s->id }}" @selected($season->id === $s->id)>{{ $s->name }}</option>
@@ -26,7 +43,6 @@
                 <div class="bg-red-50 border border-red-200 text-red-800 rounded p-3">{{ session('error') }}</div>
             @endif
 
-            <!-- ملخص الموازنة -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
                     <div class="text-sm text-indigo-700">إجمالي المخطط</div>
@@ -43,7 +59,6 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- جدول البنود -->
                 <div class="lg:col-span-2 space-y-4">
                     <div class="bg-white rounded-lg shadow overflow-hidden">
                         <table class="w-full text-sm">
@@ -95,14 +110,13 @@
                                         @endif
                                     </tr>
                                 @empty
-                                    <tr><td colspan="6" class="text-center py-8 text-gray-400">لا توجد بنود في الموازنة. أضف بنوداً من اليسار.</td></tr>
+                                    <tr><td colspan="6" class="text-center py-8 text-gray-400">لا توجد بنود في هذه الموازنة. أضف بنوداً من اليسار.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                <!-- إضافة بند جديد -->
                 @if(auth()->user()->isAdmin())
                     <div class="bg-white rounded-lg shadow p-4 h-fit">
                         <h3 class="font-bold text-gray-800 mb-3 border-b pb-2">إضافة بند للموازنة</h3>
