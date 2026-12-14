@@ -28,7 +28,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/sectors', [App\Http\Controllers\SectorController::class, 'store'])->name('sectors.store');
         Route::put('/sectors/{sector}', [App\Http\Controllers\SectorController::class, 'update'])->name('sectors.update');
         Route::delete('/sectors/{sector}', [App\Http\Controllers\SectorController::class, 'destroy'])->name('sectors.destroy');
-    });
+            // عرض تفاصيل المصروف والفاتورة (متاح للأدمن والملاك)
+    Route::get('/expenses/{expense}', [ExpenseController::class, 'show'])->name('expenses.show');
+    
+    
+        });
     
     // ==================== المصروفات ====================
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');

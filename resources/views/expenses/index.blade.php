@@ -3,7 +3,6 @@
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800">المصروفات</h2>
             <div class="flex gap-2">
-                <!-- زر تصدير الإكسل -->
                 <a href="{{ route('expenses.export', request()->query()) }}" class="inline-flex items-center px-4 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-sm">
                     📥 تصدير Excel
                 </a>
@@ -74,7 +73,14 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3">{{ $exp->category?->name }}</td>
-                                <td class="px-4 py-3">{{ $exp->description }}</td>
+                                <td class="px-4 py-3">
+                                    <a href="{{ route('expenses.show', $exp) }}" class="text-indigo-700 hover:underline font-medium">
+                                        {{ $exp->description }}
+                                    </a>
+                                    @if($exp->attachments->count() > 0)
+                                        <span class="text-xs text-emerald-600 ms-1">📎 ({{ $exp->attachments->count() }})</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3 font-semibold whitespace-nowrap">{{ number_format($exp->amount, 2) }} <span class="text-xs text-gray-500">أوقية</span></td>
                                 <td class="px-4 py-3">
                                     @if($exp->is_paid)
@@ -84,17 +90,17 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">
-                                    @if(auth()->user()->isAdmin())
-                                        <div class="flex gap-3">
+                                    <div class="flex flex-wrap gap-3 items-center">
+                                        <a href="{{ route('expenses.show', $exp) }}" class="text-emerald-600 hover:underline text-xs font-bold">📄 الفاتورة / التفاصيل</a>
+
+                                        @if(auth()->user()->isAdmin())
                                             <a href="{{ route('expenses.edit', $exp) }}" class="text-indigo-600 hover:underline text-xs">تعديل</a>
                                             <form action="{{ route('expenses.destroy', $exp) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من الحذف؟')" class="inline">
                                                 @csrf @method('DELETE')
                                                 <button class="text-red-600 hover:underline text-xs">حذف</button>
                                             </form>
-                                        </div>
-                                    @else
-                                        <span class="text-gray-400 text-xs">—</span>
-                                    @endif
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty

@@ -83,6 +83,12 @@ class ExpenseController extends Controller
         return redirect()->route('expenses.index')->with('success', 'تم إضافة المصروف بنجاح' . ($inventoryItemId ? ' وتحديث المخزن' : ''));
     }
 
+        public function show(Expense $expense)
+    {
+        $expense->load(['category', 'season', 'sector', 'attachments']);
+        return view('expenses.show', compact('expense'));
+    }
+
     public function edit(Expense $expense)
     {
         $categories = ExpenseCategory::active()->get()->groupBy('type');
