@@ -5,7 +5,7 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RevenueController;
 use App\Http\Controllers\InventoryItemController;
-use App\Http\Controllers\WorkerController; // أضفنا هذا السطر
+use App\Http\Controllers\WorkerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,7 +15,7 @@ Route::get('/', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-        // ==================== إدارة الفئات والقطاعات ====================
+    // ==================== إدارة الفئات والقطاعات (للأدمن فقط) ====================
     Route::middleware('admin')->group(function () {
         // الفئات
         Route::get('/categories', [App\Http\Controllers\ExpenseCategoryController::class, 'index'])->name('categories.index');
@@ -28,15 +28,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/sectors', [App\Http\Controllers\SectorController::class, 'store'])->name('sectors.store');
         Route::put('/sectors/{sector}', [App\Http\Controllers\SectorController::class, 'update'])->name('sectors.update');
         Route::delete('/sectors/{sector}', [App\Http\Controllers\SectorController::class, 'destroy'])->name('sectors.destroy');
-            // عرض تفاصيل المصروف والفاتورة (متاح للأدمن والملاك)
-    Route::get('/expenses/{expense}', [ExpenseController::class, 'show'])->name('expenses.show');
-    
-    
-        });
-    
+    });
+
     // ==================== المصروفات ====================
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
-    Route::get('/expenses/export', [ExpenseController::class, 'export'])->name('expenses.export'); // مسار تصدير الإكسل
+    Route::get('/expenses/export', [ExpenseController::class, 'export'])->name('expenses.export');
 
     Route::middleware('admin')->group(function () {
         Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
@@ -47,7 +43,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/attachments/{attachment}', [ExpenseController::class, 'destroyAttachment'])->name('attachments.destroy');
     });
 
-        // ==================== الإيرادات ====================
+    // عرض تفاصيل المصروف والفاتورة (في النهاية ليكون متاحاً للأدمن والملاك)
+    Route::get('/expenses/{expense}', [ExpenseController::class, 'show'])->name('expenses.show');
+
+    // ==================== الإيرادات ====================
     Route::get('/revenues', [RevenueController::class, 'index'])->name('revenues.index');
     Route::get('/revenues/export', [RevenueController::class, 'export'])->name('revenues.export');
 
@@ -59,47 +58,41 @@ Route::middleware('auth')->group(function () {
         Route::delete('/revenues/{revenue}', [RevenueController::class, 'destroy'])->name('revenues.destroy');
     });
 
-       // ==================== العمال ====================
+    // ==================== العمال ====================
     Route::get('/workers', [WorkerController::class, 'index'])->name('workers.index');
+    Route::get('/workers/export', [WorkerController::class, 'export'])->name('workers.export');
 
     Route::middleware('admin')->group(function () {
-        // 1. مسارات الإضافة والتعديل والحذف (يجب أن تأتي قبل {worker})
         Route::get('/workers/create', [WorkerController::class, 'create'])->name('workers.create');
         Route::post('/workers', [WorkerController::class, 'store'])->name('workers.store');
         Route::get('/workers/{worker}/edit', [WorkerController::class, 'edit'])->name('workers.edit');
         Route::put('/workers/{worker}', [WorkerController::class, 'update'])->name('workers.update');
         Route::delete('/workers/{worker}', [WorkerController::class, 'destroy'])->name('workers.destroy');
-        Route::get('/workers/export', [WorkerController::class, 'export'])->name('workers.export');
-        
+
         // السلف والرواتب
         Route::post('/workers/{worker}/advances', [WorkerController::class, 'storeAdvance'])->name('workers.advances.store');
         Route::delete('/workers/advances/{advance}', [WorkerController::class, 'destroyAdvance'])->name('workers.advances.destroy');
         Route::post('/workers/{worker}/payments', [WorkerController::class, 'storePayment'])->name('workers.payments.store');
     });
 
-    // 2. مسار كشف الحساب (يجب أن يوضع في النهاية ليكون للجميع بما فيهم الملاك)
+    // كشف الحساب (للجميع)
     Route::get('/workers/{worker}', [WorkerController::class, 'show'])->name('workers.show');
 
-           // ==================== المخازن ====================
-    Route::get('/inventory', [App\Http\Controllers\InventoryItemController::class, 'index'])->name('inventory.index');
+    // ==================== المخازن ====================
+    Route::get('/inventory', [InventoryItemController::class, 'index'])->name('inventory.index');
+    Route::get('/inventory/export', [InventoryItemController::class, 'export'])->name('inventory.export');
 
     Route::middleware('admin')->group(function () {
-        // 1. مسار الإضافة (يجب أن يأتي أولاً)
-        Route::get('/inventory/create', [App\Http\Controllers\InventoryItemController::class, 'create'])->name('inventory.create');
-        Route::post('/inventory', [App\Http\Controllers\InventoryItemController::class, 'store'])->name('inventory.store');
-        
-        // مسار تسجيل الحركات
-        Route::post('/inventory/{inventory}/movements', [App\Http\Controllers\InventoryItemController::class, 'storeMovement'])->name('inventory.movements.store');
+        Route::get('/inventory/create', [InventoryItemController::class, 'create'])->name('inventory.create');
+        Route::post('/inventory', [InventoryItemController::class, 'store'])->name('inventory.store');
+        Route::post('/inventory/{inventory}/movements', [InventoryItemController::class, 'storeMovement'])->name('inventory.movements.store');
     });
 
-    Route::get('/inventory/export', [App\Http\Controllers\InventoryItemController::class, 'export'])->name('inventory.export');
-    
+    Route::get('/inventory/{inventory}', [InventoryItemController::class, 'show'])->name('inventory.show');
 
-    // 2. مسار العرض (يجب أن يأتي في النهاية)
-    Route::get('/inventory/{inventory}', [App\Http\Controllers\InventoryItemController::class, 'show'])->name('inventory.show');
-
-         // ==================== الحالة الفنية وتطور العمل ====================
+    // ==================== الحالة الفنية وتطور العمل ====================
     Route::get('/work-progress', [App\Http\Controllers\WorkProgressController::class, 'index'])->name('work-progress.index');
+    Route::get('/work-progress/export', [App\Http\Controllers\WorkProgressController::class, 'export'])->name('work-progress.export');
 
     Route::middleware('admin')->group(function () {
         Route::get('/work-progress/create', [App\Http\Controllers\WorkProgressController::class, 'create'])->name('work-progress.create');
@@ -108,12 +101,11 @@ Route::middleware('auth')->group(function () {
         Route::put('/work-progress/{work_progress}', [App\Http\Controllers\WorkProgressController::class, 'update'])->name('work-progress.update');
         Route::delete('/work-progress/{work_progress}', [App\Http\Controllers\WorkProgressController::class, 'destroy'])->name('work-progress.destroy');
         Route::delete('/work-progress/attachments/{attachment}', [App\Http\Controllers\WorkProgressController::class, 'destroyAttachment'])->name('work-progress.attachments.destroy');
-        Route::get('/work-progress/export', [App\Http\Controllers\WorkProgressController::class, 'export'])->name('work-progress.export');
-        
     });
 
-        // ==================== المستحقات (ما لك وما عليك) ====================
+    // ==================== المستحقات (ما لك وما عليك) ====================
     Route::get('/accounts', [App\Http\Controllers\AccountController::class, 'index'])->name('accounts.index');
+    Route::get('/accounts/export', [App\Http\Controllers\AccountController::class, 'export'])->name('accounts.export');
 
     Route::middleware('admin')->group(function () {
         Route::post('/accounts/payables', [App\Http\Controllers\AccountController::class, 'storePayable'])->name('accounts.payables.store');
@@ -123,23 +115,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/accounts/receivables', [App\Http\Controllers\AccountController::class, 'storeReceivable'])->name('accounts.receivables.store');
         Route::post('/accounts/receivables/{receivable}/receive', [App\Http\Controllers\AccountController::class, 'receiveReceivable'])->name('accounts.receivables.receive');
         Route::delete('/accounts/receivables/{receivable}', [App\Http\Controllers\AccountController::class, 'destroyReceivable'])->name('accounts.receivables.destroy');
-        Route::get('/accounts/export', [App\Http\Controllers\AccountController::class, 'export'])->name('accounts.export');
-        
-        });
+    });
 
-        // ==================== الموازنة التقديرية ====================
+    // ==================== الموازنة التقديرية ====================
     Route::get('/budgets', [App\Http\Controllers\BudgetController::class, 'index'])->name('budgets.index');
+    Route::get('/budgets/export', [App\Http\Controllers\BudgetController::class, 'export'])->name('budgets.export');
 
     Route::middleware('admin')->group(function () {
         Route::post('/budgets/{budget}/items', [App\Http\Controllers\BudgetController::class, 'storeItem'])->name('budgets.items.store');
         Route::put('/budgets/items/{item}', [App\Http\Controllers\BudgetController::class, 'updateItem'])->name('budgets.items.update');
         Route::delete('/budgets/items/{item}', [App\Http\Controllers\BudgetController::class, 'destroyItem'])->name('budgets.items.destroy');
-        Route::get('/budgets/export', [App\Http\Controllers\BudgetController::class, 'export'])->name('budgets.export');
-        
-        });
+    });
 
-        // ==================== الأصول والمعدات ====================
+    // ==================== الأصول والمعدات ====================
     Route::get('/assets', [App\Http\Controllers\AssetController::class, 'index'])->name('assets.index');
+    Route::get('/assets/export', [App\Http\Controllers\AssetController::class, 'export'])->name('assets.export');
 
     Route::middleware('admin')->group(function () {
         Route::get('/assets/create', [App\Http\Controllers\AssetController::class, 'create'])->name('assets.create');
@@ -147,17 +137,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/assets/{asset}/edit', [App\Http\Controllers\AssetController::class, 'edit'])->name('assets.edit');
         Route::put('/assets/{asset}', [App\Http\Controllers\AssetController::class, 'update'])->name('assets.update');
         Route::delete('/assets/{asset}', [App\Http\Controllers\AssetController::class, 'destroy'])->name('assets.destroy');
-        Route::get('/assets/export', [App\Http\Controllers\AssetController::class, 'export'])->name('assets.export');
-        
+
         // إدارة الصيانة
         Route::post('/assets/{asset}/maintenance', [App\Http\Controllers\AssetController::class, 'storeMaintenance'])->name('assets.maintenance.store');
         Route::delete('/assets/maintenance/{maintenance}', [App\Http\Controllers\AssetController::class, 'destroyMaintenance'])->name('assets.maintenance.destroy');
     });
 
-    // مسار العرض للجميع (لأنه سيكون في نهاية المطاف)
+    // سجل الصيانة (للجميع)
     Route::get('/assets/{asset}', [App\Http\Controllers\AssetController::class, 'show'])->name('assets.show');
-    
-
 
     // ==================== الملف الشخصي ====================
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
