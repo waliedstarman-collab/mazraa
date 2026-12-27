@@ -3,7 +3,6 @@ namespace App\Http\Controllers;
 
 use App\Models\BankTransfer;
 use App\Models\Expense;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -11,9 +10,8 @@ class BankTransferController extends Controller
 {
     public function index(Request $request)
     {
-        $query = BankTransfer::with(['owner', 'season'])->latest('transfer_date');
+        $query = BankTransfer::with(['season'])->latest('transfer_date');
 
-        if ($request->filled('owner_id'))  $query->where('owner_id', $request->owner_id);
         if ($request->filled('season_id')) $query->where('season_id', $request->season_id);
 
         $transfers = $query->paginate(20)->withQueryString();
@@ -22,37 +20,21 @@ class BankTransferController extends Controller
         $totalExpenses  = Expense::sum('amount');
         $difference     = $totalTransfers - $totalExpenses;
 
-        $perOwner = User::whereIn('role', ['admin', 'viewer'])
-            ->get()
-            ->map(fn($u) => [
-                'owner' => $u,
-                'total' => BankTransfer::where('owner_id', $u->id)->sum('amount'),
-            ]);
-
         return view('bank-transfers.index', compact(
-            'transfers', 'totalTransfers', 'totalExpenses', 'difference', 'perOwner'
+            'transfers', 'totalTransfers', 'totalExpenses', 'difference'
         ));
     }
 
-    public function create(Request $request)
+    public function create()
     {
-        $owners = User::whereIn('role', ['admin', 'viewer'])->get();
-        $selectedOwnerId = $request->user()->isAdmin()
-            ? $request->get('owner_id')
-            : $request->user()->id;
-
-        return view('bank-transfers.create', compact('owners', 'selectedOwnerId'));
+        return view('bank-transfers.create');
     }
 
     public function store(Request $request)
     {
-        $user    = $request->user();
-        $isAdmin = $user->isAdmin();
+        $data = $this->validateTransfer($request);
 
-        $data = $this->validateTransfer($request, $isAdmin);
-
-        if (!$isAdmin) $data['owner_id'] = $user->id;
-        $data['created_by'] = $user->id;
+        $data['created_by'] = $request->user()->id;
 
         if ($request->hasFile('attachment')) {
             $data['attachment_path'] = $request->file('attachment')->store('transfers', 'public');
@@ -66,7 +48,7 @@ class BankTransferController extends Controller
 
     public function show(BankTransfer $bankTransfer)
     {
-        $bankTransfer->load(['owner', 'season', 'creator']);
+        $bankTransfer->load(['season', 'creator']);
         $totalTransfers = BankTransfer::sum('amount');
         $totalExpenses  = Expense::sum('amount');
         $difference     = $totalTransfers - $totalExpenses;
@@ -77,19 +59,14 @@ class BankTransferController extends Controller
     public function edit(BankTransfer $bankTransfer)
     {
         $this->authorizeEdit($bankTransfer);
-        $owners = User::whereIn('role', ['admin', 'viewer'])->get();
-        return view('bank-transfers.edit', compact('bankTransfer', 'owners'));
+        return view('bank-transfers.edit', compact('bankTransfer'));
     }
 
     public function update(Request $request, BankTransfer $bankTransfer)
     {
         $this->authorizeEdit($bankTransfer);
-        $user    = $request->user();
-        $isAdmin = $user->isAdmin();
 
-        $data = $this->validateTransfer($request, $isAdmin);
-
-        if (!$isAdmin) $data['owner_id'] = $user->id;
+        $data = $this->validateTransfer($request);
 
         if ($request->hasFile('attachment')) {
             if ($bankTransfer->attachment_path) {
@@ -116,10 +93,9 @@ class BankTransferController extends Controller
         return back()->with('success', 'تم حذف التحويل');
     }
 
-    private function validateTransfer(Request $request, bool $isAdmin): array
+    private function validateTransfer(Request $request): array
     {
         return $request->validate([
-            'owner_id'         => [$isAdmin ? 'required' : 'nullable', 'exists:users,id'],
             'transfer_date'    => ['required', 'date'],
             'amount'           => ['required', 'numeric', 'min:0.01'],
             'reference_number' => ['nullable', 'string', 'max:255'],
@@ -137,14 +113,13 @@ class BankTransferController extends Controller
     {
         $user = auth()->user();
         if ($user->isAdmin()) return;
-        if ($bankTransfer->owner_id !== $user->id) abort(403);
+        if ($bankTransfer->created_by !== $user->id) abort(403);
     }
 
     public function export(Request $request)
     {
-        $query = BankTransfer::with(['owner', 'season'])->latest('transfer_date');
+        $query = BankTransfer::with(['season'])->latest('transfer_date');
 
-        if ($request->filled('owner_id'))  $query->where('owner_id', $request->owner_id);
         if ($request->filled('season_id')) $query->where('season_id', $request->season_id);
 
         $transfers      = $query->get();
@@ -155,13 +130,12 @@ class BankTransferController extends Controller
         $filename = 'bank-transfers-' . now()->format('Y-m-d') . '.xls';
         $html = '<meta charset="UTF-8"><table dir="rtl" border="1">';
         $html .= '<thead><tr style="background:#f3f4f6;font-weight:bold">'
-               . '<th>التاريخ</th><th>المالك</th><th>المبلغ (MRU)</th><th>المرجع</th><th>ملاحظات</th>'
+               . '<th>التاريخ</th><th>المبلغ (MRU)</th><th>المرجع</th><th>ملاحظات</th>'
                . '</tr></thead><tbody>';
 
         foreach ($transfers as $t) {
             $html .= '<tr>'
                    . '<td>' . e($t->transfer_date->format('Y-m-d')) . '</td>'
-                   . '<td>' . e($t->owner->name ?? '—') . '</td>'
                    . '<td>' . number_format($t->amount, 2) . '</td>'
                    . '<td>' . e($t->reference_number ?? '—') . '</td>'
                    . '<td>' . e($t->notes ?? '') . '</td>'
@@ -169,9 +143,9 @@ class BankTransferController extends Controller
         }
 
         $html .= '</tbody><tfoot>'
-               . '<tr><td colspan="2"><b>إجمالي التحويلات</b></td><td colspan="3"><b>' . number_format($totalTransfers, 2) . ' MRU</b></td></tr>'
-               . '<tr><td colspan="2"><b>إجمالي المصروفات</b></td><td colspan="3"><b>' . number_format($totalExpenses, 2) . ' MRU</b></td></tr>'
-               . '<tr><td colspan="2"><b>الفرق</b></td><td colspan="3"><b>' . number_format($difference, 2) . ' MRU</b></td></tr>'
+               . '<tr><td><b>إجمالي التحويلات</b></td><td colspan="3"><b>' . number_format($totalTransfers, 2) . ' MRU</b></td></tr>'
+               . '<tr><td><b>إجمالي المصروفات</b></td><td colspan="3"><b>' . number_format($totalExpenses, 2) . ' MRU</b></td></tr>'
+               . '<tr><td><b>الفرق</b></td><td colspan="3"><b>' . number_format($difference, 2) . ' MRU</b></td></tr>'
                . '</tfoot></table>';
 
         return response("\xEF\xBB\xBF" . $html)

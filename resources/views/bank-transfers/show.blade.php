@@ -21,7 +21,6 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div><span class="text-gray-500">المالك:</span> <span class="font-semibold">{{ $bankTransfer->owner?->name ?? '—' }}</span></div>
                     <div><span class="text-gray-500">الموسم:</span> <span>{{ $bankTransfer->season?->name ?? '—' }}</span></div>
                     <div><span class="text-gray-500">أضيف بواسطة:</span> <span>{{ $bankTransfer->creator?->name ?? '—' }}</span></div>
                     @if($bankTransfer->notes)

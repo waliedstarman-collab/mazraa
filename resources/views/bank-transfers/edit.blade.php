@@ -19,19 +19,6 @@
                     </div>
                 @endif
 
-                @if(auth()->user()->isAdmin())
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">المالك</label>
-                        <select name="owner_id" required class="w-full border-gray-300 rounded-md shadow-sm">
-                            @foreach($owners as $o)
-                                <option value="{{ $o->id }}" @selected(old('owner_id', $bankTransfer->owner_id) == $o->id)>
-                                    {{ $o->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">تاريخ التحويل</label>

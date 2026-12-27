@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800">التحويلات البنكية</h2>
             <div class="flex gap-2">
-                <a href="{{ route('bank-transfers.export', request()->only(['owner_id','season_id'])) }}"
+                <a href="{{ route('bank-transfers.export', request()->only(['season_id'])) }}"
                    class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm">⬇ تصدير Excel</a>
                 <a href="{{ route('bank-transfers.create') }}"
                    class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 text-sm">+ إضافة تحويل</a>
@@ -49,32 +49,11 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="font-bold mb-3">إجمالي التحويلات لكل مالك</h3>
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b">
-                            <th class="text-right p-2">المالك</th>
-                            <th class="text-right p-2">إجمالي تحويلاته</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($perOwner as $row)
-                            <tr class="border-b">
-                                <td class="p-2">{{ $row['owner']->name }}</td>
-                                <td class="p-2">{{ number_format($row['total'], 2) }} MRU</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
             <div class="bg-white rounded-lg shadow overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="text-right p-3">التاريخ</th>
-                            <th class="text-right p-3">المالك</th>
                             <th class="text-right p-3">المبلغ</th>
                             <th class="text-right p-3">المرجع</th>
                             <th class="text-right p-3">الصورة</th>
@@ -86,7 +65,6 @@
                         @forelse($transfers as $t)
                             <tr class="border-b hover:bg-gray-50">
                                 <td class="p-3">{{ $t->transfer_date->format('Y-m-d') }}</td>
-                                <td class="p-3">{{ $t->owner->name ?? '—' }}</td>
                                 <td class="p-3 font-semibold">{{ number_format($t->amount, 2) }} MRU</td>
                                 <td class="p-3">{{ $t->reference_number ?? '—' }}</td>
                                 <td class="p-3">
@@ -111,7 +89,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="p-6 text-center text-gray-500">لا توجد تحويلات بعد</td></tr>
+                            <tr><td colspan="6" class="p-6 text-center text-gray-500">لا توجد تحويلات بعد</td></tr>
                         @endforelse
                     </tbody>
                 </table>

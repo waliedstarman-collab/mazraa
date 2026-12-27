@@ -19,24 +19,6 @@
                     </div>
                 @endif
 
-                @if(auth()->user()->isAdmin())
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">المالك</label>
-                        <select name="owner_id" required class="w-full border-gray-300 rounded-md shadow-sm">
-                            <option value="">— اختر المالك —</option>
-                            @foreach($owners as $o)
-                                <option value="{{ $o->id }}" @selected(old('owner_id', $selectedOwnerId) == $o->id)>
-                                    {{ $o->name }} ({{ $o->role === 'admin' ? 'مشرف' : 'مالك' }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @else
-                    <div class="bg-gray-50 p-3 rounded text-sm text-gray-700">
-                        التحويل سيُسجَّل باسم: <strong>{{ auth()->user()->name }}</strong>
-                    </div>
-                @endif
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">تاريخ التحويل</label>
@@ -78,7 +60,6 @@
     </div>
 
     <script>
-        // ضغط الصور الكبيرة (> 1.5MB) تلقائيًا في المتصفح لتجنب حد PHP
         document.getElementById('attachment-input')?.addEventListener('change', async function (e) {
             const file = e.target.files[0];
             if (!file || !file.type.startsWith('image/') || file.size < 1.5 * 1024 * 1024) return;
