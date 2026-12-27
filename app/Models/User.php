@@ -26,4 +26,13 @@ class User extends Authenticatable
 
     public function isAdmin(): bool { return $this->role === 'admin'; }
     public function isViewer(): bool { return $this->role === 'viewer'; }
+    public function bankTransfers()
+{
+    return $this->hasMany(BankTransfer::class, 'owner_id');
+}
+
+public function createdBankTransfers()
+{
+    return $this->hasMany(BankTransfer::class, 'created_by');
+}
 }

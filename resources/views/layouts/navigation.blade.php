@@ -10,6 +10,8 @@
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">لوحة التحكم</x-nav-link>
                     <x-nav-link :href="route('expenses.index')" :active="request()->routeIs('expenses.*')">المصروفات</x-nav-link>
+                    <!-- ✅ جديد: التحويلات البنكية (Desktop) -->
+                    <x-nav-link :href="route('bank-transfers.index')" :active="request()->routeIs('bank-transfers.*')">التحويلات البنكية</x-nav-link>
                     <x-nav-link :href="route('revenues.index')" :active="request()->routeIs('revenues.*')">الإيرادات</x-nav-link>
                     <x-nav-link :href="route('workers.index')" :active="request()->routeIs('workers.*')">العمال</x-nav-link>
                     <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">المخزن</x-nav-link>
@@ -18,7 +20,7 @@
                     <x-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">الموازنة</x-nav-link>
                     <x-nav-link :href="route('assets.index')" :active="request()->routeIs('assets.*')">الأصول</x-nav-link>
                     <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">الفئات</x-nav-link>
-<x-nav-link :href="route('sectors.index')" :active="request()->routeIs('sectors.*')">القطاعات</x-nav-link>
+                    <x-nav-link :href="route('sectors.index')" :active="request()->routeIs('sectors.*')">القطاعات</x-nav-link>
                 </div>
             </div>
 
@@ -62,6 +64,8 @@
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">لوحة التحكم</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('expenses.index')" :active="request()->routeIs('expenses.*')">المصروفات</x-responsive-nav-link>
+            <!-- ✅ جديد: التحويلات البنكية (Mobile) -->
+            <x-responsive-nav-link :href="route('bank-transfers.index')" :active="request()->routeIs('bank-transfers.*')">التحويلات البنكية</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('revenues.index')" :active="request()->routeIs('revenues.*')">الإيرادات</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('workers.index')" :active="request()->routeIs('workers.*')">العمال</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">المخزن</x-responsive-nav-link>
@@ -70,7 +74,7 @@
             <x-responsive-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">الموازنة</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('assets.index')" :active="request()->routeIs('assets.*')">الأصول</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">الفئات</x-responsive-nav-link>
-<x-responsive-nav-link :href="route('sectors.index')" :active="request()->routeIs('sectors.*')">القطاعات</x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('sectors.index')" :active="request()->routeIs('sectors.*')">القطاعات</x-responsive-nav-link>
         </div>
         <div class="pt-4 pb-1 border-t border-gray-200">
             <div class="px-4">

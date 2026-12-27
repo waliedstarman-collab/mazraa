@@ -16,10 +16,12 @@
                     <div class="text-sm text-gray-500">مصروفات التأسيس</div>
                     <div class="text-2xl font-bold text-yellow-700 mt-2">{{ number_format($totalCapital, 0) }} <span class="text-sm">أوقية</span></div>
                 </div>
+
                 <div class="bg-white rounded-lg shadow p-6">
                     <div class="text-sm text-gray-500">مصروفات الموسم</div>
                     <div class="text-2xl font-bold text-blue-700 mt-2">{{ number_format($totalSeason, 0) }} <span class="text-sm">أوقية</span></div>
                 </div>
+                <x-bank-balance-widget />
                 <div class="bg-white rounded-lg shadow p-6">
                     <div class="text-sm text-gray-500">الإيرادات</div>
                     <div class="text-2xl font-bold text-green-600 mt-2">{{ number_format($totalRevenue, 0) }} <span class="text-sm">أوقية</span></div>

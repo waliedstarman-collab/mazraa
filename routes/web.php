@@ -13,8 +13,15 @@ Route::get('/', function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+   Route::get('bank-transfers/export', [\App\Http\Controllers\BankTransferController::class, 'export'])
+    ->name('bank-transfers.export');
+
+Route::resource('bank-transfers', \App\Http\Controllers\BankTransferController::class);
+
+    Route::resource('bank-transfers', \App\Http\Controllers\BankTransferController::class);
+    
     // ==================== إدارة الفئات والقطاعات (للأدمن فقط) ====================
     Route::middleware('admin')->group(function () {
         // الفئات
